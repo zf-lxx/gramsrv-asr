@@ -1,0 +1,45 @@
+version: "3.8"
+
+# gramsrv ASR 后端(单容器)
+# 用法:
+#   docker compose up -d          # 启动
+#   docker compose logs -f asr    # 看模型加载/推理日志
+#
+# gramsrv 同机部署:.env 里 TELESRV_ASR_URL=http://127.0.0.1:9000
+# gramsrv 容器化部署:把两个容器放进同一 docker 网络,TELESRV_ASR_URL=http://asr:9000
+
+services:
+  asr:
+    build: ./adapter
+    image: gramsrv-asr:latest
+    container_name: gramsrv-asr
+    restart: unless-stopped
+    ports:
+      # 只绑定 loopback,不向局域网暴露;gramsrv 与它同机通信
+      - "127.0.0.1:9000:9000"
+    environment:
+      MODEL_SIZE: small        # tiny | base | small | medium | large-v3-turbo | large-v3
+      DEVICE: cpu              # cpu | cuda
+      COMPUTE_TYPE: int8       # cpu=int8 / cuda=float16
+      CONCURRENCY: "1"
+      EAGER_LOAD: "1"
+      # ASR_MOCK: "1"          # 链路验证模式:不加载模型,返回固定文本
+    volumes:
+      # 持久化模型权重,容器重建不重复下载
+      - asr-models:/root/.cache
+    # GPU 版:注释掉 devices,改为:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 300s   # 首次下载权重留足时间
+
+volumes:
+  asr-models:
