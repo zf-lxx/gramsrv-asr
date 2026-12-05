@@ -1,3 +1,18 @@
+# gramsrv-asr
+
+[faster-whisper](https://github.com/SYSTRAN/faster-whisper) ASR 后端,为
+[gramsrv / telesrv](https://github.com/zf-lxx/gramsrv) 的语音转写功能提供
+`/inference` HTTP 服务。协议与 gramsrv `internal/app/transcription` 的实现逐行对齐:
+`POST /inference`(multipart 字段 `file`)→ `{"text": "..."}`。
+
+## 文件
+
+| 路径 | 说明 |
+|---|---|
+| `adapter/` | ASR 服务(FastAPI + faster-whisper,含 Dockerfile) |
+| `docker-compose.yml` | 单容器部署(含模型缓存 volume) |
+| `env.ai.example` | gramsrv 的 ASR + AI provider 完整 `.env` 模板 |
+
 # gramm ASR 后端部署与 gramsrv 对接指南
 
 ## 架构
